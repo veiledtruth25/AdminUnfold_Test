@@ -3,7 +3,8 @@ Setup sample data script
 Run: python manage.py shell < scripts/setup_sample_data.py
 """
 from users.models import User
-from roles.models import Role
+from roles.models import Role, RolePermission
+from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 
 def create_users():
@@ -122,6 +123,152 @@ def create_roles():
     print(f"\n📊 Total Roles: {len(created_roles)}")
     return created_roles
 
+def assign_role_permissions():
+    """Assign permissions ke roles menggunakan RolePermission model"""
+    
+    print("\n" + "=" * 60)
+    print("STEP 3: Assigning Permissions to Roles")
+    print("=" * 60)
+    
+    # Get content types untuk User dan Role models
+    try:
+        user_content_type = ContentType.objects.get_for_model(User)
+        role_content_type = ContentType.objects.get_for_model(Role)
+    except Exception as e:
+        print(f"❌ Error getting content types: {e}")
+        return
+    
+    # Define permissions untuk setiap role
+    # Format: {'role_name': [{'content_type': ct, 'can_create': bool, 'can_read': bool, ...}]}
+    role_permissions = {
+        'staff': [
+            {
+                'content_type': user_content_type,
+                'can_create': False,
+                'can_read': True,
+                'can_update': False,
+                'can_delete': False,
+            },
+            {
+                'content_type': role_content_type,
+                'can_create': False,
+                'can_read': True,
+                'can_update': False,
+                'can_delete': False,
+            },
+        ],
+        'admin': [
+            {
+                'content_type': user_content_type,
+                'can_create': True,
+                'can_read': True,
+                'can_update': True,
+                'can_delete': True,
+            },
+            {
+                'content_type': role_content_type,
+                'can_create': True,
+                'can_read': True,
+                'can_update': True,
+                'can_delete': True,
+            },
+        ],
+        'manager': [
+            {
+                'content_type': user_content_type,
+                'can_create': True,
+                'can_read': True,
+                'can_update': True,
+                'can_delete': True,
+            },
+            {
+                'content_type': role_content_type,
+                'can_create': True,
+                'can_read': True,
+                'can_update': True,
+                'can_delete': True,
+            },
+        ],
+    }
+    
+    for role_name, permissions in role_permissions.items():
+        print(f"\n🔑 {role_name.upper()}:")
+        
+        try:
+            role = Role.objects.get(role_name=role_name)
+            
+            # Clear existing permissions for this role
+            RolePermission.objects.filter(role=role).delete()
+            
+            for perm_data in permissions:
+                content_type = perm_data['content_type']
+                model_name = content_type.model.upper()
+                
+                print(f"   📂 Module: {model_name}")
+                
+                try:
+                    # Create or update permission
+                    role_permission, created = RolePermission.objects.update_or_create(
+                        role=role,
+                        content_type=content_type,
+                        defaults={
+                            'can_create': perm_data['can_create'],
+                            'can_read': perm_data['can_read'],
+                            'can_update': perm_data['can_update'],
+                            'can_delete': perm_data['can_delete'],
+                            'is_active': True,
+                            'created_by': 'system',
+                            'created_at': timezone.now(),
+                        }
+                    )
+                    
+                    # Show assigned permissions
+                    perms = []
+                    if perm_data['can_create']: perms.append('Create')
+                    if perm_data['can_read']: perms.append('Read')
+                    if perm_data['can_update']: perms.append('Update')
+                    if perm_data['can_delete']: perms.append('Delete')
+                    
+                    print(f"      ✅ {', '.join(perms)} permissions assigned")
+                    
+                except Exception as e:
+                    print(f"      ❌ Error assigning permission for '{model_name}': {e}")
+            
+        except Role.DoesNotExist:
+            print(f"   ❌ Role '{role_name}' not found")
+        except Exception as e:
+            print(f"   ❌ Error assigning permissions to role '{role_name}': {e}")
+    
+    # Summary
+    print("\n" + "=" * 60)
+    print("PERMISSIONS SUMMARY")
+    print("=" * 60)
+    
+    for role_name in role_permissions.keys():
+        try:
+            role = Role.objects.get(role_name=role_name)
+            perms = RolePermission.objects.filter(role=role, is_active=True)
+            
+            print(f"\n🔑 {role_name.upper()}:")
+            
+            if perms.exists():
+                for perm in perms:
+                    model_name = perm.content_type.model.upper()
+                    perm_list = []
+                    if perm.can_create: perm_list.append('Create')
+                    if perm.can_read: perm_list.append('Read')
+                    if perm.can_update: perm_list.append('Update')
+                    if perm.can_delete: perm_list.append('Delete')
+                    
+                    print(f"   📂 {model_name}: {', '.join(perm_list)}")
+            else:
+                print("   ⚠️  No permissions assigned")
+                
+        except Role.DoesNotExist:
+            print(f"\n🔑 {role_name.upper()}: Role not found")
+        except Exception as e:
+            print(f"\n🔑 {role_name.upper()}: Error - {e}")
+
 def assign_user_roles():
     """Assign users ke roles"""
     
@@ -132,7 +279,7 @@ def assign_user_roles():
     }
     
     print("\n" + "=" * 60)
-    print("STEP 3: Assigning Users to Roles")
+    print("STEP 4: Assigning Users to Roles")
     print("=" * 60)
     
     for username, role_names in user_role_mapping.items():
@@ -184,6 +331,7 @@ try:
     
     users = create_users()
     roles = create_roles()
+    assign_role_permissions()
     assign_user_roles()
     
     print("\n" + "=" * 60)
@@ -192,6 +340,10 @@ try:
     print("\n📝 Login credentials:")
     print("   Username: john, doe, or abi")
     print("   Password: password123")
+    print("\n📋 Role Permissions:")
+    print("   • Staff   : Read-only access to Users & Roles")
+    print("   • Admin   : Full access (Create, Read, Update, Delete) to Users & Roles")
+    print("   • Manager : Full access (Create, Read, Update, Delete) to Users & Roles")
     print("\n" + "=" * 60 + "\n")
     
 except Exception as e:
