@@ -1,6 +1,6 @@
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.http import HttpResponseForbidden
 from roles.models import Role
 
@@ -32,3 +32,10 @@ def change_active_role(request, role_id):
     
     # Redirect kembali ke halaman sebelumnya
     return redirect(request.META.get('HTTP_REFERER', '/admin/'))
+
+
+def home(request):
+    """
+    Default home page untuk root URL
+    """
+    return render(request, 'home.html')
