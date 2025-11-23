@@ -17,15 +17,32 @@ RUN pip install --no-cache-dir -r /requirements.txt
 COPY app /app
 COPY scripts /scripts
 
-# Jalankan CMD default
+# Jalankan startup dengan shell redirect method (consistent)
 CMD bash -c "\
+    echo '=========================================='; \
+    echo 'Django Startup Script'; \
+    echo '=========================================='; \
+    echo ''; \
+    echo '=== Waiting for database ==='; \
     until pg_isready -h \$DB_HOST -p \$DB_PORT -U \$DB_USER; do \
-    echo 'Waiting for database...'; \
-    sleep 2; \
+        echo 'Database not ready, waiting...'; \
+        sleep 2; \
     done; \
-    echo 'Database ready, running migrations...'; \
-    python manage.py makemigrations --noinput && \
-    python manage.py migrate --noinput && \
-    python manage.py shell < /scripts/create_superuser.py && \
+    echo '✅ Database is ready'; \
+    echo ''; \
+    echo '=== Running migrations ==='; \
+    python manage.py makemigrations --noinput; \
+    python manage.py migrate --noinput; \
+    echo '✅ Migrations completed'; \
+    echo ''; \
+    echo '=== Creating superuser ==='; \
+    python manage.py shell < /scripts/create_superuser.py; \
+    echo ''; \
+    echo '=== Setting up sample data ==='; \
+    python manage.py shell < /scripts/setup_sample_data.py; \
+    echo ''; \
+    echo '=========================================='; \
+    echo 'Starting Django Development Server'; \
+    echo '=========================================='; \
+    echo ''; \
     python manage.py runserver 0.0.0.0:8000"
-
