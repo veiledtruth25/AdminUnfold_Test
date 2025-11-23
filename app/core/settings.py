@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 import os
 from pathlib import Path
+from django.urls import reverse_lazy
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -52,6 +53,66 @@ INSTALLED_APPS = [
     'users',
     'roles',
 ]
+
+
+# Django Unfold Configuration
+UNFOLD = {
+    "SITE_TITLE": "Admin Dashboard",
+    "SITE_HEADER": "Admin Dashboard",
+    "SITE_URL": "/",
+    "SITE_SYMBOL": "speed",  # icon dari https://fonts.google.com/icons
+    "SHOW_HISTORY": True,  # show history button di change form
+    "SHOW_VIEW_ON_SITE": True,  # show view on site button
+    "ENVIRONMENT": "core.views.environment_callback",  # badge environment
+    "DASHBOARD_CALLBACK": "core.views.dashboard_callback",  # custom dashboard
+    "COLORS": {
+        "primary": {
+            "50": "250 245 255",
+            "100": "243 232 255",
+            "200": "233 213 255",
+            "300": "216 180 254",
+            "400": "192 132 252",
+            "500": "168 85 247",
+            "600": "147 51 234",
+            "700": "126 34 206",
+            "800": "107 33 168",
+            "900": "88 28 135",
+        },
+    },
+    "SIDEBAR": {
+        "show_search": True,  # show search in sidebar
+        "show_all_applications": False,  # show all apps in sidebar
+        "navigation": [
+            {
+                "title": "Navigation",
+                "separator": True,  # Top border
+                "items": [
+                    {
+                        "title": "Dashboard",
+                        "icon": "dashboard",
+                        "link": reverse_lazy("admin:index"),
+                    },
+                ],
+            },
+            {
+                "title": "User Management",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Users",
+                        "icon": "people",
+                        "link": reverse_lazy("admin:users_user_changelist"),
+                    },
+                    {
+                        "title": "Roles",
+                        "icon": "security",
+                        "link": reverse_lazy("admin:roles_role_changelist"),
+                    },
+                ],
+            },
+        ],
+    },
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

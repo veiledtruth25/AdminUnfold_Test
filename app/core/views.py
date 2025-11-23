@@ -39,3 +39,17 @@ def home(request):
     Default home page untuk root URL
     """
     return render(request, 'home.html')
+
+
+def environment_callback(request):
+    """
+    Callback untuk menampilkan environment badge di Django Unfold
+    """
+    return ["Development", "info"]  # ["label", "style"]
+
+
+def dashboard_callback(request, context):
+    """
+    Callback untuk custom dashboard di Django Unfold
+    """
+    return context
