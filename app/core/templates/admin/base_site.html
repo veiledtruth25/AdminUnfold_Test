@@ -1,0 +1,177 @@
+{% extends "unfold/layouts/base.html" %}
+
+{% block header %}
+{{ block.super }}
+
+{% if user.is_authenticated and not user.is_superuser and has_multiple_roles %}
+<style>
+    .role-selector-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        padding: 12px 16px;
+        min-width: 250px;
+    }
+    
+    .role-selector-container.dark {
+        background: #1f2937;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    
+    .role-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .dark .role-info {
+        border-bottom-color: #374151;
+    }
+    
+    .role-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 12px;
+        background: #3b82f6;
+        color: white;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    
+    .role-label {
+        font-size: 12px;
+        color: #6b7280;
+        font-weight: 500;
+    }
+    
+    .dark .role-label {
+        color: #9ca3af;
+    }
+    
+    .role-dropdown {
+        width: 100%;
+    }
+    
+    .role-dropdown select {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+        background: white;
+        color: #111827;
+    }
+    
+    .dark .role-dropdown select {
+        background: #374151;
+        border-color: #4b5563;
+        color: #f9fafb;
+    }
+    
+    .role-dropdown select:hover {
+        border-color: #3b82f6;
+    }
+    
+    .role-dropdown select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    @media (max-width: 768px) {
+        .role-selector-container {
+            top: 10px;
+            right: 10px;
+            left: 10px;
+            min-width: auto;
+        }
+    }
+</style>
+
+<div class="role-selector-container">
+    <div class="role-info">
+        <span class="role-label">Current Role:</span>
+        <span class="role-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            {{ current_role.role_name|title }}
+        </span>
+    </div>
+    
+    <div class="role-dropdown">
+        <form method="post" id="roleChangeForm">
+            {% csrf_token %}
+            <select name="role_id" onchange="changeRole(this.value)" aria-label="Select Role">
+                {% for role in available_roles %}
+                <option value="{{ role.role_id }}" {% if current_role.role_id == role.role_id %}selected{% endif %}>
+                    {{ role.role_name|title }}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
+
+<script>
+function changeRole(roleId) {
+    if (confirm('Are you sure you want to change your active role? This will refresh the page.')) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/admin/change-role/' + roleId + '/';
+        
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = 'csrfmiddlewaretoken';
+        csrfInput.value = csrfToken;
+        
+        form.appendChild(csrfInput);
+        document.body.appendChild(form);
+        form.submit();
+    } else {
+        // Reset select ke current role
+        const select = document.querySelector('select[name="role_id"]');
+        select.value = '{{ current_role.role_id }}';
+    }
+}
+
+// Auto detect dark mode
+if (document.documentElement.classList.contains('dark')) {
+    document.querySelector('.role-selector-container').classList.add('dark');
+}
+
+// Watch for dark mode changes
+const observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(mutation) {
+        if (mutation.attributeName === 'class') {
+            const isDark = document.documentElement.classList.contains('dark');
+            const container = document.querySelector('.role-selector-container');
+            if (isDark) {
+                container.classList.add('dark');
+            } else {
+                container.classList.remove('dark');
+            }
+        }
+    });
+});
+
+observer.observe(document.documentElement, {
+    attributes: true
+});
+</script>
+{% endif %}
+{% endblock %}

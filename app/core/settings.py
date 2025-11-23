@@ -61,6 +61,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.RoleSessionMiddleware',  # Custom middleware untuk role session
 ]
 
 ROOT_URLCONF = 'core.urls'
@@ -68,13 +69,14 @@ ROOT_URLCONF = 'core.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'core' / 'templates'],  # Template directory untuk override admin
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.role_context',  # Custom context processor untuk role
             ],
         },
     },
@@ -98,6 +100,11 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = 'users.User'
+
+# Custom Authentication Backend
+AUTHENTICATION_BACKENDS = [
+    'core.backends.RolePermissionBackend',  # Custom backend untuk RolePermission
+]
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
