@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from django.urls import reverse_lazy
+from django.templatetags.static import static
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -60,11 +61,16 @@ UNFOLD = {
     "SITE_TITLE": "Admin Dashboard",
     "SITE_HEADER": "Admin Dashboard",
     "SITE_URL": "/",
-    "SITE_SYMBOL": "speed",  # icon dari https://fonts.google.com/icons
-    "SHOW_HISTORY": True,  # show history button di change form
-    "SHOW_VIEW_ON_SITE": True,  # show view on site button
-    "ENVIRONMENT": "core.views.environment_callback",  # badge environment
-    "DASHBOARD_CALLBACK": "core.views.dashboard_callback",  # custom dashboard
+    "SITE_SYMBOL": "speed",
+    "SHOW_HISTORY": True,
+    "ENVIRONMENT": "core.views.environment_callback",
+    "DASHBOARD_CALLBACK": "core.views.dashboard_callback",
+    "STYLES": [
+        lambda request: static("css/role-switcher.css"),
+    ],
+    "SCRIPTS": [
+        lambda request: static("js/role-switcher.js"),
+    ],
     "COLORS": {
         "primary": {
             "50": "250 245 255",
@@ -80,20 +86,9 @@ UNFOLD = {
         },
     },
     "SIDEBAR": {
-        "show_search": True,  # show search in sidebar
-        "show_all_applications": False,  # show all apps in sidebar
+        "show_search": True,
+        "show_all_applications": False,
         "navigation": [
-            {
-                "title": "Navigation",
-                "separator": True,  # Top border
-                "items": [
-                    {
-                        "title": "Dashboard",
-                        "icon": "dashboard",
-                        "link": reverse_lazy("admin:index"),
-                    },
-                ],
-            },
             {
                 "title": "User Management",
                 "separator": True,
@@ -202,6 +197,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [
+    BASE_DIR / 'core' / 'static',
+]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

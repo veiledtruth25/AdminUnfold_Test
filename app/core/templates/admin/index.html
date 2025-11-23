@@ -1,0 +1,110 @@
+{% extends "unfold/layouts/base.html" %}
+{% load i18n unfold static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/role-switcher.css' %}">
+{% endblock %}
+
+{% block content %}
+    {% if role_switcher.show %}
+    <!-- Role Switch Button -->
+    <div class="mb-6">
+        <button onclick="toggleRoleSwitcher()" class="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Switch Role</span>
+        </button>
+    </div>
+
+    <!-- Floating Role Switcher Modal (Hidden by default) -->
+    <div id="roleSwitcherModal" class="role-switcher-modal hidden">
+        <div class="role-switcher-overlay" onclick="toggleRoleSwitcher()"></div>
+        <div class="role-switcher-card">
+            <div class="role-switcher-header">
+                <div class="role-switcher-header-left">
+                    <div class="role-icon-wrapper">
+                        <svg class="role-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="role-title">Switch Active Role</h3>
+                        <p class="role-subtitle">{{ role_switcher.available_roles.count }} roles available</p>
+                    </div>
+                </div>
+                <button onclick="toggleRoleSwitcher()" class="role-close-btn" aria-label="Close">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="role-switcher-body">
+                <div class="role-current-badge">
+                    <span class="role-badge-label">Current Role:</span>
+                    <span class="role-badge-value">{{ role_switcher.current_role.role_name|title }}</span>
+                </div>
+                
+                <div class="role-list">
+                    {% for role in role_switcher.available_roles %}
+                    <div class="role-item {% if role_switcher.current_role.role_id == role.role_id %}role-item-active{% endif %}" 
+                         onclick="selectRole('{{ role.role_id }}', '{{ role_switcher.current_role.role_id }}')">
+                        <div class="role-item-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <div class="role-item-content">
+                            <div class="role-item-name">{{ role.role_name|title }}</div>
+                            {% if role_switcher.current_role.role_id == role.role_id %}
+                            <div class="role-item-status">Active Now</div>
+                            {% endif %}
+                        </div>
+                        {% if role_switcher.current_role.role_id == role.role_id %}
+                        <div class="role-item-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="role-switcher-footer">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>Page will refresh when switching roles</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Default Unfold Dashboard Content -->
+    <div class="flex flex-col lg:flex-row lg:gap-8">
+        <div class="grow">
+            {% include "unfold/helpers/app_list_default.html" %}
+        </div>
+
+        {% include "unfold/helpers/history.html" %}
+    </div>
+{% endblock %}
+
+{% block extrajs %}
+    {{ block.super }}
+    <script src="{% static 'js/role-switcher.js' %}"></script>
+{% endblock %}
