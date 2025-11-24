@@ -88,13 +88,8 @@ UNFOLD = {
     "SIDEBAR": {
         "show_search": True,
         "show_all_applications": False,
-        "navigation": [
-            {
-                "title": "User Management",
-                "separator": True,
-                
-            },
-        ],
+        # Dynamic navigation based on user's role permissions
+        "navigation": lambda request: __import__('core.utils.navigation', fromlist=['get_navigation_for_request']).get_navigation_for_request(request),
     },
 }
 
