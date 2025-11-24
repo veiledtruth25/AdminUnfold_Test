@@ -1,9 +1,18 @@
+"""
+Custom User Model dengan Role-Based Permission System
+"""
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.utils import timezone
 from .managers import UserManager
 
+
 class User(AbstractBaseUser, PermissionsMixin):
+    """
+    Model User custom yang menggunakan sistem role-based permissions.
+    Berbeda dengan Django default yang menggunakan username sebagai identitas,
+    model ini support multiple roles per user.
+    """
     user_id = models.BigAutoField(primary_key=True)
 
     username = models.CharField(max_length=150, unique=True)
@@ -40,14 +49,27 @@ class User(AbstractBaseUser, PermissionsMixin):
     
     @property
     def is_staff(self):
+        """
+        Property untuk kompatibilitas dengan Django admin.
+        Semua user aktif dianggap sebagai staff untuk bisa akses admin panel.
+        """
         return True
     
     def get_user_roles(self):
-        """Mendapatkan semua role user"""
+        """Mengambil semua role aktif yang dimiliki user"""
         return self.roles.filter(is_active=True)
     
     def get_active_role(self, request=None):
-        """Mendapatkan active role dari session"""
+        """
+        Mengambil role yang sedang aktif dari session.
+        Jika tidak ada di session, return role pertama user.
+        
+        Args:
+            request: HttpRequest object (optional)
+        
+        Returns:
+            Role: Role object atau None
+        """
         if request and 'active_role_id' in request.session:
             try:
                 from roles.models import Role
@@ -62,24 +84,37 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.get_user_roles().first()
     
     def get_active_role_name(self, request=None):
-        """Mendapatkan nama role aktif"""
+        """
+        Mengambil nama role yang sedang aktif.
+        Berguna untuk ditampilkan di UI.
+        """
         active_role = self.get_active_role(request)
         if active_role:
             return active_role.role_name
-        return "No Active Role"
+        return "Tidak Ada Role Aktif"
     
     def has_perm(self, perm, obj=None):
-        """Override has_perm untuk menggunakan RolePermission"""
-        # Superuser always has all permissions
+        """
+        Override method has_perm untuk menggunakan RolePermission system.
+        Method ini dipanggil Django untuk cek permission.
+        
+        Args:
+            perm: String permission dalam format 'app_label.action_model'
+                  Contoh: 'users.add_user', 'roles.change_role'
+            obj: Object yang akan dicek (optional, untuk row-level permissions)
+        
+        Returns:
+            bool: True jika user punya permission, False jika tidak
+        """
+        # Superuser selalu punya semua permissions
         if self.is_superuser:
             return True
         
-        # Jika tidak aktif, tidak punya permission
+        # User tidak aktif tidak punya permission apapun
         if not self.is_active:
             return False
         
-        # Parse permission string (format: app_label.action_model)
-        # Example: users.add_user, roles.change_role
+        # Parse permission string
         if '.' not in perm:
             return False
         
@@ -87,10 +122,9 @@ class User(AbstractBaseUser, PermissionsMixin):
             app_label, codename = perm.split('.')
             action, model = codename.split('_', 1)
             
-            # Get user roles
+            # Cek semua role yang dimiliki user
             user_roles = self.get_user_roles()
             
-            # Check if any role has this permission
             for role in user_roles:
                 from django.contrib.contenttypes.models import ContentType
                 try:
@@ -99,13 +133,14 @@ class User(AbstractBaseUser, PermissionsMixin):
                         model=model
                     )
                     
-                    # Check RolePermission
+                    # Cek RolePermission
                     role_perms = role.role_permissions.filter(
                         content_type=content_type,
                         is_active=True
                     )
                     
                     for role_perm in role_perms:
+                        # Map action ke field permission yang sesuai
                         if action == 'add' and role_perm.can_create:
                             return True
                         elif action == 'view' and role_perm.can_read:
@@ -122,23 +157,32 @@ class User(AbstractBaseUser, PermissionsMixin):
             return False
     
     def has_module_perms(self, app_label):
-        """Override has_module_perms untuk menggunakan RolePermission"""
-        # Superuser always has all permissions
+        """
+        Override method has_module_perms untuk menggunakan RolePermission system.
+        Menentukan apakah user bisa akses app/module tertentu.
+        
+        Args:
+            app_label: Label aplikasi yang akan dicek (contoh: 'users', 'roles')
+        
+        Returns:
+            bool: True jika user punya minimal 1 permission di app ini
+        """
+        # Superuser selalu punya semua permissions
         if self.is_superuser:
             return True
         
-        # Jika tidak aktif, tidak punya permission
+        # User tidak aktif tidak punya permission apapun
         if not self.is_active:
             return False
         
-        # Check if user has any permission in this app
+        # Cek apakah user punya permission di app ini
         user_roles = self.get_user_roles()
         
         for role in user_roles:
-            # Check if role has any permission for this app
             from django.contrib.contenttypes.models import ContentType
             content_types = ContentType.objects.filter(app_label=app_label)
             
+            # Jika role punya permission untuk model di app ini, return True
             if role.role_permissions.filter(
                 content_type__in=content_types,
                 is_active=True

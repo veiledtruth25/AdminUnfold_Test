@@ -1,3 +1,6 @@
+"""
+Model Role dan RolePermission untuk sistem Role-Based Access Control (RBAC)
+"""
 from django.db import models
 from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
@@ -5,6 +8,10 @@ from users.models import User
 
 
 class Role(models.Model):
+    """
+    Model Role untuk mengelompokkan users dan permissions.
+    Satu user bisa memiliki multiple roles.
+    """
     role_id = models.BigAutoField(primary_key=True)
     role_name = models.CharField(max_length=150, unique=True)
     description = models.TextField(blank=True, null=True)
@@ -31,11 +38,11 @@ class Role(models.Model):
         return self.role_name
     
     def get_all_permissions(self):
-        """Get all permissions for this role"""
+        """Mengambil semua permission aktif untuk role ini"""
         return self.role_permissions.filter(is_active=True)
     
     def has_module_permission(self, app_label, model_name):
-        """Check if role has any permission for a module"""
+        """Cek apakah role punya permission untuk suatu module"""
         return self.role_permissions.filter(
             content_type__app_label=app_label,
             content_type__model=model_name,
@@ -43,7 +50,7 @@ class Role(models.Model):
         ).exists()
     
     def can_add(self, app_label, model_name):
-        """Check if role can add/create"""
+        """Cek apakah role bisa add/create data"""
         return self.role_permissions.filter(
             content_type__app_label=app_label,
             content_type__model=model_name,
@@ -52,7 +59,7 @@ class Role(models.Model):
         ).exists()
     
     def can_view(self, app_label, model_name):
-        """Check if role can view/read"""
+        """Cek apakah role bisa view/read data"""
         return self.role_permissions.filter(
             content_type__app_label=app_label,
             content_type__model=model_name,
@@ -61,7 +68,7 @@ class Role(models.Model):
         ).exists()
     
     def can_change(self, app_label, model_name):
-        """Check if role can change/update"""
+        """Cek apakah role bisa change/update data"""
         return self.role_permissions.filter(
             content_type__app_label=app_label,
             content_type__model=model_name,
@@ -70,7 +77,7 @@ class Role(models.Model):
         ).exists()
     
     def can_delete_model(self, app_label, model_name):
-        """Check if role can delete"""
+        """Cek apakah role bisa delete data"""
         return self.role_permissions.filter(
             content_type__app_label=app_label,
             content_type__model=model_name,
@@ -81,8 +88,9 @@ class Role(models.Model):
 
 class RolePermission(models.Model):
     """
-    Permission model yang menggunakan ContentType untuk reference ke model Django
-    Ini lebih proper dan mengikuti standar Django
+    Model Permission untuk setiap Role.
+    Menggunakan ContentType untuk reference ke model Django secara dinamis.
+    Sistem CRUD (Create, Read, Update, Delete) untuk setiap model.
     """
     permission_id = models.BigAutoField(primary_key=True)
     
@@ -92,33 +100,33 @@ class RolePermission(models.Model):
         related_name='role_permissions'
     )
     
-    # Menggunakan ContentType untuk reference ke model
+    # Menggunakan ContentType untuk reference ke model Django
     content_type = models.ForeignKey(
         ContentType,
         on_delete=models.CASCADE,
-        help_text="Select the model/module for this permission"
+        help_text="Pilih model/module untuk permission ini"
     )
     
     # CRUD Permissions
     can_create = models.BooleanField(
         default=False,
-        verbose_name="Can Add",
-        help_text="Can create new records"
+        verbose_name="Bisa Menambah",
+        help_text="Bisa membuat data baru"
     )
     can_read = models.BooleanField(
         default=True,
-        verbose_name="Can View",
-        help_text="Can view/read records"
+        verbose_name="Bisa Melihat",
+        help_text="Bisa melihat/membaca data"
     )
     can_update = models.BooleanField(
         default=False,
-        verbose_name="Can Change",
-        help_text="Can update existing records"
+        verbose_name="Bisa Mengubah",
+        help_text="Bisa mengubah data yang ada"
     )
     can_delete = models.BooleanField(
         default=False,
-        verbose_name="Can Delete",
-        help_text="Can delete records"
+        verbose_name="Bisa Menghapus",
+        help_text="Bisa menghapus data"
     )
     
     is_active = models.BooleanField(default=True)
@@ -132,7 +140,7 @@ class RolePermission(models.Model):
         db_table = "role_permissions"
         verbose_name = "Role Permission"
         verbose_name_plural = "Role Permissions"
-        unique_together = ['role', 'content_type']  # One permission per role per model
+        unique_together = ['role', 'content_type']
         ordering = ['role', 'content_type']
 
     def __str__(self):
@@ -146,27 +154,32 @@ class RolePermission(models.Model):
     
     @property
     def model_name(self):
-        """Get the model name"""
+        """Mengambil nama model dari content_type"""
         return self.content_type.model
     
     @property
     def app_label(self):
-        """Get the app label"""
+        """Mengambil app label dari content_type"""
         return self.content_type.app_label
     
     def get_permission_summary(self):
-        """Get human-readable permission summary"""
+        """
+        Mengambil summary permissions dalam format yang mudah dibaca.
+        
+        Returns:
+            str: Summary dengan format "✓ Add | ✗ View | ✓ Change | ✗ Delete"
+        """
         perms = []
-        if self.can_create: perms.append('✓ Add')
-        else: perms.append('✗ Add')
+        if self.can_create: perms.append('✓ Tambah')
+        else: perms.append('✗ Tambah')
         
-        if self.can_read: perms.append('✓ View')
-        else: perms.append('✗ View')
+        if self.can_read: perms.append('✓ Lihat')
+        else: perms.append('✗ Lihat')
         
-        if self.can_update: perms.append('✓ Change')
-        else: perms.append('✗ Change')
+        if self.can_update: perms.append('✓ Ubah')
+        else: perms.append('✗ Ubah')
         
-        if self.can_delete: perms.append('✓ Delete')
-        else: perms.append('✗ Delete')
+        if self.can_delete: perms.append('✓ Hapus')
+        else: perms.append('✗ Hapus')
         
         return ' | '.join(perms)

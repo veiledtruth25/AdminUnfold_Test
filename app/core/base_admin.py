@@ -1,5 +1,8 @@
 """
 Base ModelAdmin dengan Role-Based Permission Checking
+
+Class ini digunakan sebagai parent class untuk semua ModelAdmin
+yang membutuhkan role-based permission checking.
 """
 from django.contrib import admin
 from django.contrib.contenttypes.models import ContentType
@@ -7,11 +10,16 @@ from django.contrib.contenttypes.models import ContentType
 
 class RoleBasedModelAdmin(admin.ModelAdmin):
     """
-    Base ModelAdmin yang menggunakan active role untuk permission checking
+    Base ModelAdmin yang menggunakan active role untuk permission checking.
+    Setiap ModelAdmin yang inherit dari class ini akan otomatis menggunakan
+    sistem role-based permissions.
     """
     
     def _get_active_role(self, request):
-        """Get active role from session or request"""
+        """
+        Mengambil role aktif user dari session atau request.
+        Active role menentukan permission apa yang dimiliki user saat ini.
+        """
         if hasattr(request, 'active_role'):
             return request.active_role
         
@@ -24,9 +32,16 @@ class RoleBasedModelAdmin(admin.ModelAdmin):
     
     def _check_role_permission(self, request, action):
         """
-        Check if active role has specific permission for this model
-        action: 'create', 'read', 'update', 'delete'
+        Cek apakah active role memiliki permission spesifik untuk model ini.
+        
+        Args:
+            request: HttpRequest object
+            action: Tipe aksi yang akan dicek ('create', 'read', 'update', 'delete')
+        
+        Returns:
+            bool: True jika user punya permission, False jika tidak
         """
+        # Superuser selalu punya semua permission
         if request.user.is_superuser:
             return True
         
@@ -44,6 +59,7 @@ class RoleBasedModelAdmin(admin.ModelAdmin):
             if not role_perm:
                 return False
             
+            # Map action ke field permission yang sesuai
             if action == 'create':
                 return role_perm.can_create
             elif action == 'read' or action == 'view':
@@ -59,11 +75,14 @@ class RoleBasedModelAdmin(admin.ModelAdmin):
         return False
     
     def has_module_permission(self, request):
-        """Check if user can see this module in admin"""
+        """
+        Cek apakah user bisa melihat module ini di admin sidebar.
+        Module hanya tampil jika user punya minimal satu permission untuk model ini.
+        """
         if request.user.is_superuser:
             return True
         
-        # Check if active role has any permission for this model
+        # Cek apakah active role punya permission untuk model ini
         active_role = self._get_active_role(request)
         if not active_role:
             return False
@@ -78,30 +97,33 @@ class RoleBasedModelAdmin(admin.ModelAdmin):
             return False
     
     def has_view_permission(self, request, obj=None):
-        """Check if user can view objects"""
+        """Cek apakah user bisa melihat/membaca data"""
         return self._check_role_permission(request, 'read')
     
     def has_add_permission(self, request):
-        """Check if user can add new objects"""
+        """Cek apakah user bisa menambah data baru"""
         return self._check_role_permission(request, 'create')
     
     def has_change_permission(self, request, obj=None):
-        """Check if user can change objects"""
+        """Cek apakah user bisa mengubah data"""
         return self._check_role_permission(request, 'update')
     
     def has_delete_permission(self, request, obj=None):
-        """Check if user can delete objects"""
+        """Cek apakah user bisa menghapus data"""
         return self._check_role_permission(request, 'delete')
     
     def get_queryset(self, request):
-        """Get queryset - can be overridden for row-level permissions"""
+        """
+        Mengambil queryset untuk ditampilkan di list view.
+        Bisa di-override untuk implementasi row-level permissions.
+        """
         qs = super().get_queryset(request)
         
-        # Superuser can see all
+        # Superuser bisa melihat semua data
         if request.user.is_superuser:
             return qs
         
-        # Check if user has read permission
+        # Cek apakah user punya permission read
         if not self.has_view_permission(request):
             return qs.none()
         

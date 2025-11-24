@@ -1,5 +1,5 @@
 """
-Custom Admin Site dengan Role-Based Permission
+Custom Admin Site dengan Role-Based Permission System
 """
 from django.contrib.admin import AdminSite
 from django.contrib.contenttypes.models import ContentType
@@ -7,17 +7,23 @@ from django.contrib.contenttypes.models import ContentType
 
 class RoleBasedAdminSite(AdminSite):
     """
-    Custom Admin Site yang menggunakan active role untuk permission checking
+    Admin Site yang menggunakan active role untuk pengecekan permission.
+    Berbeda dengan Django admin default yang menggunakan user permissions,
+    sistem ini menggunakan role-based permissions yang lebih fleksibel.
     """
     
     def has_permission(self, request):
         """
-        Check if user has permission to access admin
+        Cek apakah user memiliki akses ke admin panel.
+        User harus aktif dan memiliki status staff atau superuser.
         """
         return request.user.is_active and (request.user.is_staff or request.user.is_superuser)
     
     def _get_active_role(self, request):
-        """Get active role from session or request"""
+        """
+        Mengambil role aktif dari session atau request.
+        Role aktif menentukan permission apa saja yang dimiliki user.
+        """
         if hasattr(request, 'active_role'):
             return request.active_role
         
@@ -30,15 +36,16 @@ class RoleBasedAdminSite(AdminSite):
     
     def get_app_list(self, request, app_label=None):
         """
-        Return a sorted list of all the installed apps that have been
-        registered in this site, filtered by active role permissions.
+        Mengembalikan daftar aplikasi yang terinstall dan terdaftar di admin,
+        difilter berdasarkan permission dari active role.
+        Superuser akan melihat semua aplikasi dan model.
         """
         app_dict = self._build_app_dict(request, app_label)
         
-        # Sort apps alphabetically
+        # Urutkan apps secara alfabetis
         app_list = sorted(app_dict.values(), key=lambda x: x['name'].lower())
         
-        # Filter by active role permissions if not superuser
+        # Filter berdasarkan permission role jika bukan superuser
         if not request.user.is_superuser:
             active_role = self._get_active_role(request)
             
@@ -49,13 +56,13 @@ class RoleBasedAdminSite(AdminSite):
                     filtered_models = []
                     
                     for model_dict in app.get('models', []):
-                        # Check if role has any permission for this model
+                        # Cek apakah role punya permission untuk model ini
                         if self._role_has_model_permission(active_role, model_dict):
-                            # Update permission flags based on role
+                            # Update flag permission berdasarkan role
                             model_dict = self._update_model_permissions(active_role, model_dict)
                             filtered_models.append(model_dict)
                     
-                    # Only include app if it has accessible models
+                    # Hanya tampilkan app jika ada model yang bisa diakses
                     if filtered_models:
                         app['models'] = filtered_models
                         filtered_app_list.append(app)
@@ -65,22 +72,24 @@ class RoleBasedAdminSite(AdminSite):
         return app_list
     
     def _role_has_model_permission(self, role, model_dict):
-        """Check if role has any permission for this model"""
+        """
+        Cek apakah role memiliki permission untuk model tertentu.
+        Mengembalikan True jika role punya minimal satu permission (CRUD) untuk model.
+        """
         if not role:
             return False
         
-        # Extract app_label and model_name from model_dict
+        # Ekstrak informasi model dari model_dict
         object_name = model_dict.get('object_name', '').lower()
         
-        # Try to find content type
         try:
-            # Get the actual model class
             from django.apps import apps
             
+            # Cari model class yang sesuai
             for app_label, app_config in apps.app_configs.items():
                 for model_name, model_class in app_config.models.items():
                     if model_class.__name__.lower() == object_name:
-                        # Check if role has permission for this model
+                        # Cek apakah role punya permission untuk model ini
                         content_type = ContentType.objects.get_for_model(model_class)
                         return role.role_permissions.filter(
                             content_type=content_type,
@@ -92,7 +101,10 @@ class RoleBasedAdminSite(AdminSite):
         return False
     
     def _update_model_permissions(self, role, model_dict):
-        """Update model permissions based on role"""
+        """
+        Update permission flags pada model berdasarkan role permission.
+        Mengatur apakah user bisa add, view, change, atau delete.
+        """
         if not role:
             return model_dict
         
@@ -111,11 +123,11 @@ class RoleBasedAdminSite(AdminSite):
                         ).first()
                         
                         if role_perm:
-                            # Update permission flags
+                            # Update URL dan permission flags
                             model_dict['add_url'] = model_dict.get('add_url') if role_perm.can_create else None
                             model_dict['change_url'] = model_dict.get('change_url') if role_perm.can_update else None
                             
-                            # Update perms dict
+                            # Update dictionary permissions
                             if 'perms' in model_dict:
                                 model_dict['perms']['add'] = role_perm.can_create
                                 model_dict['perms']['change'] = role_perm.can_update
@@ -129,5 +141,5 @@ class RoleBasedAdminSite(AdminSite):
         return model_dict
 
 
-# Create custom admin site instance
+# Instance custom admin site yang akan digunakan di seluruh aplikasi
 admin_site = RoleBasedAdminSite(name='admin')

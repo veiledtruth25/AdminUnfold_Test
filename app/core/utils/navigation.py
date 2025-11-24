@@ -1,5 +1,8 @@
 """
-Dynamic Navigation Builder based on Role Permissions
+Dynamic Navigation Builder berdasarkan Role Permissions
+
+Module ini membangun struktur navigasi sidebar secara dinamis
+berdasarkan permissions yang dimiliki role user.
 """
 from django.urls import reverse
 from django.contrib.contenttypes.models import ContentType
@@ -8,24 +11,25 @@ from roles.models import RolePermission
 
 def get_navigation_for_role(role):
     """
-    Generate navigation items based on role's permissions
+    Generate navigation items berdasarkan permissions dari role.
+    Hanya model yang bisa diakses (minimal permission read) yang akan muncul di navigasi.
     
     Args:
         role: Role instance
         
     Returns:
-        list: Navigation structure for Unfold SIDEBAR
+        list: Struktur navigasi untuk Unfold SIDEBAR
     """
     if not role:
         return []
     
-    # Get all active permissions for this role
+    # Ambil semua permission aktif untuk role ini
     permissions = role.role_permissions.filter(
         is_active=True,
-        can_read=True  # At least need read permission to see in navigation
+        can_read=True  # Minimal harus bisa read untuk muncul di navigasi
     ).select_related('content_type')
     
-    # Group permissions by app
+    # Kelompokkan permissions berdasarkan app
     apps = {}
     for perm in permissions:
         app_label = perm.content_type.app_label
@@ -34,20 +38,20 @@ def get_navigation_for_role(role):
         if app_label not in apps:
             apps[app_label] = []
         
-        # Add model to app group
+        # Tambah model ke group app
         apps[app_label].append({
             'model': model_name,
             'content_type': perm.content_type,
             'permission': perm
         })
     
-    # Build navigation structure
+    # Build struktur navigasi
     navigation = []
     
-    # Define app configurations with proper titles and icons
+    # Konfigurasi app dengan title dan icon yang proper
     app_configs = {
         'users': {
-            'title': 'User Management',
+            'title': 'Manajemen User',
             'icon': 'people',
             'models': {
                 'user': {
@@ -57,7 +61,7 @@ def get_navigation_for_role(role):
             }
         },
         'roles': {
-            'title': 'Role Management',
+            'title': 'Manajemen Role',
             'icon': 'security',
             'models': {
                 'role': {
@@ -70,10 +74,9 @@ def get_navigation_for_role(role):
                 }
             }
         },
-        # Add more app configurations as needed
     }
     
-    # Build navigation for each app
+    # Build navigasi untuk setiap app
     for app_label, models in apps.items():
         app_config = app_configs.get(app_label, {
             'title': app_label.replace('_', ' ').title(),
@@ -86,13 +89,13 @@ def get_navigation_for_role(role):
             model_name = model_info['model']
             content_type = model_info['content_type']
             
-            # Get model config or use defaults
+            # Ambil konfigurasi model atau gunakan default
             model_config = app_config['models'].get(model_name, {
                 'title': model_name.replace('_', ' ').title(),
                 'icon': 'description',
             })
             
-            # Build changelist URL
+            # Build URL changelist
             try:
                 url = reverse(f"admin:{app_label}_{model_name}_changelist")
                 
@@ -102,10 +105,10 @@ def get_navigation_for_role(role):
                     "link": url,
                 })
             except Exception:
-                # Skip if URL cannot be reversed (model might not be registered in admin)
+                # Skip jika URL tidak bisa di-reverse (model mungkin tidak registered di admin)
                 continue
         
-        # Only add app section if it has items
+        # Hanya tambahkan app section jika ada items
         if items:
             navigation.append({
                 "title": app_config['title'],
@@ -118,28 +121,28 @@ def get_navigation_for_role(role):
 
 def get_navigation_for_user(user):
     """
-    Generate navigation items based on user's active role
+    Generate navigation items berdasarkan active role user.
     
     Args:
         user: User instance
         
     Returns:
-        list: Navigation structure for Unfold SIDEBAR
+        list: Struktur navigasi untuk Unfold SIDEBAR
     """
     if not user or not user.is_authenticated:
         return []
     
-    # Superuser gets all navigation
+    # Superuser mendapat navigasi lengkap
     if user.is_superuser:
         return get_superuser_navigation()
     
-    # Get user's active role
+    # Ambil active role user
     user_roles = user.roles.filter(is_active=True)
     
     if not user_roles.exists():
         return []
     
-    # Get first active role (or you could get from session)
+    # Ambil role pertama (atau bisa dari session)
     active_role = user_roles.first()
     
     return get_navigation_for_role(active_role)
@@ -147,17 +150,18 @@ def get_navigation_for_user(user):
 
 def get_superuser_navigation():
     """
-    Generate full navigation for superuser
+    Generate navigasi lengkap untuk superuser.
+    Superuser bisa akses semua model yang registered di admin.
     
     Returns:
-        list: Complete navigation structure
+        list: Struktur navigasi lengkap
     """
     from django.apps import apps
     from django.contrib.admin.sites import site as admin_site
     
     navigation = []
     
-    # Group models by app
+    # Kelompokkan models berdasarkan app
     app_dict = {}
     
     for model, model_admin in admin_site._registry.items():
@@ -177,19 +181,19 @@ def get_superuser_navigation():
         except Exception:
             continue
     
-    # Define app configurations
+    # Konfigurasi apps
     app_configs = {
         'users': {
-            'title': 'User Management',
+            'title': 'Manajemen User',
             'icon': 'people',
         },
         'roles': {
-            'title': 'Role Management',
+            'title': 'Manajemen Role',
             'icon': 'security',
         },
     }
     
-    # Build navigation structure
+    # Build struktur navigasi
     for app_label, models in app_dict.items():
         app_config = app_configs.get(app_label, {
             'title': app_label.replace('_', ' ').title(),
@@ -216,29 +220,29 @@ def get_superuser_navigation():
 
 def get_navigation_for_request(request):
     """
-    Generate navigation based on current request
+    Generate navigasi berdasarkan current request.
     
-    This function should be called from UNFOLD['SIDEBAR']['navigation']
-    callback to generate dynamic navigation.
+    Function ini dipanggil dari UNFOLD['SIDEBAR']['navigation']
+    callback untuk generate navigasi dinamis.
     
     Args:
         request: HttpRequest object
         
     Returns:
-        list: Navigation structure for Unfold SIDEBAR
+        list: Struktur navigasi untuk Unfold SIDEBAR
     """
     if not request.user or not request.user.is_authenticated:
         return []
     
-    # Superuser gets full navigation
+    # Superuser mendapat navigasi lengkap
     if request.user.is_superuser:
         return get_superuser_navigation()
     
-    # Get active role from request (set by middleware)
+    # Ambil active role dari request (di-set oleh middleware)
     active_role = getattr(request, 'active_role', None)
     
     if not active_role:
-        # Try to get from user's roles
+        # Try ambil dari user's roles
         user_roles = request.user.roles.filter(is_active=True)
         if user_roles.exists():
             active_role = user_roles.first()
