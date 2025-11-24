@@ -8,14 +8,14 @@ function toggleRoleSwitcher() {
 
 // Select and switch role
 function selectRole(roleId, currentRoleId) {
+    // If clicking current role, just close the modal
     if (roleId === currentRoleId) {
         toggleRoleSwitcher();
         return;
     }
     
-    if (confirm('Switch to this role? The page will refresh to apply new permissions.')) {
-        switchRole(roleId);
-    }
+    // Directly switch role without confirmation
+    switchRole(roleId);
 }
 
 // Switch role function
