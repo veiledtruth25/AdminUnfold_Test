@@ -7,6 +7,10 @@
 {% endblock %}
 
 {% block content %}
+    
+    {# Include Unfold's default messages component #}
+    {% include "unfold/helpers/messages.html" %}
+
     {% if role_switcher.show %}
     <!-- Role Switch Button -->
     <div class="mb-6">
