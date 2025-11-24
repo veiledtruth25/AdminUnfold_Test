@@ -92,18 +92,7 @@ UNFOLD = {
             {
                 "title": "User Management",
                 "separator": True,
-                "items": [
-                    {
-                        "title": "Users",
-                        "icon": "people",
-                        "link": reverse_lazy("admin:users_user_changelist"),
-                    },
-                    {
-                        "title": "Roles",
-                        "icon": "security",
-                        "link": reverse_lazy("admin:roles_role_changelist"),
-                    },
-                ],
+                
             },
         ],
     },

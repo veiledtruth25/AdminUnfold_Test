@@ -3,6 +3,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.contrib.contenttypes.models import ContentType
 from unfold.admin import ModelAdmin, TabularInline
+from core.base_admin import RoleBasedModelAdmin
 from .models import Role, RolePermission
 
 
@@ -18,7 +19,7 @@ class RolePermissionInline(TabularInline):
 
 
 @admin.register(Role)
-class RoleAdmin(ModelAdmin):
+class RoleAdmin(RoleBasedModelAdmin, ModelAdmin):
     list_display = ['role_name', 'get_users_count', 'get_permissions_count', 'is_active', 'created_at', 'created_by']
     list_filter = ['is_active', 'created_at']
     search_fields = ['role_name', 'description']
